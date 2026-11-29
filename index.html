@@ -191,6 +191,38 @@ async function publishMk(k){if(!AUTH||ro())return 0;
  const ok=await push('تسجيل أخطاء يوم '+k,out);
  if(ok)wpull=false;
  return ok}
+async function publishMove(a,b,mkAlso){if(!AUTH||ro())return 0;let base=null;try{base=await latest()}catch(e){}
+ if(!base||!base.data)return 0;
+ if(base.id&&VID&&base.id!==VID){if(!confirm('حد تاني حفظ حاجة على السيرفر بعد ما فتحت الصفحة. تكمل النقل وتستبدل؟'))return -1}
+ const out=clean(JSON.parse(JSON.stringify(base.data)));out.days=out.days||{};
+ [a,b].forEach(k=>{if(S.days[k])out.days[k]=JSON.parse(JSON.stringify(S.days[k]));else delete out.days[k]});
+ if(mkAlso){out.mk=(out.mk||[]).filter(m=>m.d!==a&&m.d!==b).concat((S.mk||[]).filter(m=>m.d===a||m.d===b))}
+ out.ag=S.ag;out.cl=S.cl;out.ts=Date.now();S=out;
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ const ok=await push('نقل يوم '+a+' إلى '+b);if(ok){DIRTY=false;wpull=false}return ok}
+async function publishCl(k){if(!AUTH||ro())return 0;let base=null;try{base=await latest()}catch(e){}
+ if(!base||!base.data)return 0;
+ const out=clean(JSON.parse(JSON.stringify(base.data)));out.cl=S.cl;out.ag=S.ag;out.ts=Date.now();
+ for(const x of (S.mk||[]))if(!out.mk.some(y=>y.id===x.id))out.mk.push(x);
+ S=out;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ const ok=await push('إنهاء شهر '+k,out);if(ok){DIRTY=false;wpull=false}return ok}
+function dayHas(k){const d=S.days[k];return !!d&&Object.keys(d.a).some(id=>hasD(k,id))}
+async function moveDay(){if(ro())return;const a=date,b=($('#mvt')||{}).value||'';
+ if(!DRE.test(b)){toast('اختار التاريخ اللي عايز تنقل ليه');return}
+ if(b===a){toast('ده نفس اليوم الحالي');return}
+ if(S.cl[a.slice(0,7)]||S.cl[b.slice(0,7)]){toast('أحد الشهرين منتهي، أعد فتحه من الأرشيف الأول');return}
+ if(!dayHas(a)){toast('مفيش بيانات في اليوم ده تنقلها');return}
+ if(dayHas(b)&&!confirm('يوم '+b+' فيه بيانات. لو كملت هتتبدل ببيانات يوم '+a+' (والنسخة القديمة بتفضل في النسخ السابقة). تكمل؟'))return;
+ else if(!dayHas(b)&&!confirm('تنقل بيانات يوم '+a+' إلى يوم '+b+'؟'))return;
+ const mkn=S.mk.filter(m=>m.d===a).length;let mkAlso=false;
+ if(mkn&&confirm('في '+mkn+' أخطاء مسجلة في يوم '+a+'. تنقلها لـ '+b+' كمان؟'))mkAlso=true;
+ const moved=JSON.parse(JSON.stringify(S.days[a]));
+ S.days[b]=moved;delete S.days[a];
+ if(mkAlso)S.mk.forEach(m=>{if(m.d===a)m.d=b});
+ persist();flush();
+ const ok=await publishMove(a,b,mkAlso);if(ok===-1){return}
+ date=b;tab='t1';render();window.scrollTo(0,0);
+ toast(ok?'اتنقلت بيانات يوم '+a+' إلى '+b+' وظهرت للكل':'اتنقلت على الجهاز بس — النشر على السيرفر فشل، جرّب تحفظ اليوم')}
 async function vlist(){const el=$('#vdlgb');if(!AUTH){el.innerHTML='<p class="leg">سجّل الدخول الأول</p>';return}
  el.innerHTML='<p class="leg">بنجيب النسخ...</p>';
  try{const r=await areq('/rest/v1/kv_ver?select=id,ts,note,created_at&order=id.desc&limit=80');if(!r.ok){el.innerHTML='<p class="leg">تعذّر جلب النسخ</p>';return}
@@ -249,7 +281,7 @@ function grid(){
    h+=`<td class="cn">${ci+1}</td><td><input class="ci" maxlength="60" data-k="cn" data-a="${ai}" data-c="${ci}" value="${esc(a.cn[ci])}" placeholder="اسم العميل"></td><td><input class="ci" maxlength="60" data-k="cp" dir="ltr" inputmode="tel" data-a="${ai}" data-c="${ci}" value="${esc(a.cp[ci])}" placeholder="01xxxxxxxxx"></td>`+c.map((v,i)=>`<td><button class="cl v${v}" data-a="${ai}" data-c="${ci}" data-i="${i}" aria-label="${CR[i]}">${v===1?'✓':v===0?'✗':''}</button></td>`).join('')+
    `<td><input class="nt" maxlength="200" data-a="${ai}" data-c="${ci}" value="${esc(a.n[ci])}" placeholder="ملاحظة"></td><td>${bdg(cs(c))}</td></tr>`})});
  h+=`</tbody></table></div><div class="leg">اضغط على الخانة: مرة ✓ (تحقق)، مرتين ✗ (لم يتحقق)، ثلاث مرات تفضّي. المكالمة بتتحسب لما الـ 9 معايير يتقيّموا.</div>
- <div class="bar"><span>اتقيّم ${done} من ${tot} مكالمة</span><div class="fl"><button class="btn" id="sv">حفظ اليوم</button><button class="btn g" data-x="1">تنزيل Excel لكل الأيام</button></div></div></div>`;
+ <div class="bar"><span>اتقيّم ${done} من ${tot} مكالمة</span><div class="fl"><button class="btn" id="sv">حفظ اليوم</button><span class="fl" style="gap:6px"><label for="mvt" style="font-size:13px">نقل بيانات اليوم لتاريخ</label><input type="date" id="mvt" class="mi" style="width:150px"><button class="btn g" id="mvd">نقل</button></span><button class="btn g" data-x="1">تنزيل Excel لكل الأيام</button></div></div></div>`;
  return h}
 
 const TABS={q:[['t1','سماع اليوم'],['t2','تقييم اليوم'],['t3','التقييم الشهري / فترة']],m:[['m1','تسجيل الأخطاء'],['m0','تقرير الأخطاء اليومي'],['m2','تقرير الأخطاء الشهري'],['m3','تقييم الأيجنت مع الكوالتي'],['m5','أرشيف الشهور']]};
@@ -335,7 +367,7 @@ document.addEventListener('click',async e=>{
  if(e.target.id==='lgb'){logout();return}
  const mb=e.target.closest('[data-md]');if(mb){mode=mb.dataset.md;tab=mode==='q'?'t1':'m1';fa='';render();return}
  if(e.target.closest('[data-xm]')){dlm();return}
- const cl=e.target.closest('[data-cl]');if(cl){if(ro())return;const k=cl.dataset.cl;if(confirm('تنهي شهر '+k+' وتحفظه في الأرشيف؟ التسجيل فيه هيتقفل لحد ما تعيد فتحه.')){let sn=null;try{sn=(await srv('snap',{mo:k})).snap}catch(e){}if(!sn){toast('تعذّر إنهاء الشهر، جرّب تاني');return}S.cl[k]=sn;persist();render();toast('تم إنهاء الشهر وحفظه في الأرشيف')}return}
+ const cl=e.target.closest('[data-cl]');if(cl){if(ro())return;const k=cl.dataset.cl;if(confirm('تنهي شهر '+k+' وتحفظه في الأرشيف؟ التسجيل فيه هيتقفل لحد ما تعيد فتحه.')){let sn=null;try{sn=(await srv('snap',{mo:k})).snap}catch(e){}if(!sn){toast('تعذّر إنهاء الشهر، جرّب تاني');return}S.cl[k]=sn;persist();render();const okc=await publishCl(k);toast(okc?'تم إنهاء الشهر وحفظه في الأرشيف وظهر للكل':'تم إنهاء الشهر على الجهاز بس — النشر على السيرفر فشل')}return}
  const op=e.target.closest('[data-op]');if(op){if(ro())return;if(confirm('تعيد فتح شهر '+op.dataset.op+'؟')){delete S.cl[op.dataset.op];persist();render()}return}
  const av=e.target.closest('[data-av]');if(av){avm=av.dataset.av;render();return}
  if(e.target.id==='bkx'){save(new Blob([JSON.stringify(S)],{type:'application/json'}),'quality-backup-'+new Date().toISOString().slice(0,10)+'.json','تم تنزيل النسخة الاحتياطية');return}
@@ -360,6 +392,7 @@ document.addEventListener('click',async e=>{
  const t=e.target.closest('.tab');if(t){tab=t.dataset.t;render();return}
  const c=e.target.closest('.cl');
  if(c){if(ro())return;const a=ag(date,c.dataset.a),r=a.c[+c.dataset.c],i=+c.dataset.i;r[i]=r[i]===null?1:r[i]===1?0:null;day(date).saved=false;persist();render();return}
+ if(e.target.id==='mvd'){moveDay();return}
  if(e.target.id==='sv'){if(ro())return;const was=date;const ok=await publishDay(was);if(ok===-1)return;const t=new Date(date+'T00:00:00');t.setDate(t.getDate()+1);date=t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate());tab='t1';render();window.scrollTo(0,0);toast(ok?'اتحفظ يوم '+was+' وظهر للكل، وفتحنا يوم '+date:'اتحفظ على الجهاز بس — النشر على السيرفر فشل، جرّب تحفظ تاني');return}
  if(e.target.closest('[data-x]'))dl()});
 document.addEventListener('change',e=>{
