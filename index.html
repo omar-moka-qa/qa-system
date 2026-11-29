@@ -103,6 +103,15 @@ body.ro #rog{display:inline-block!important}
 #lg .lbtn{width:100%;padding:12px;border:0;border-radius:12px;font:inherit;font-weight:700;font-size:15px;color:#fff;cursor:pointer;background:linear-gradient(135deg,#A85B32,#C67B4E);box-shadow:0 10px 24px rgba(168,91,50,.3);transition:transform .12s}
 #lg .lbtn:hover{transform:translateY(-1px)}
 #lg #lgm{color:#A84B3C;min-height:18px;font-size:13px;margin:10px 0 0;padding:0}
+
+/* readability fixes */
+:root[data-theme="dark"] .btn.g{color:var(--pri)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.g{color:var(--pri)}}
+.btn.g{font-weight:700}
+.tab{opacity:.92}
+.days span{opacity:1}
+.sub{opacity:.95}
+.leg,.k span,.fl label{color:var(--ink);opacity:.85}
 </style>
 </head>
 <body>
