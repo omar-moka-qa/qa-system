@@ -377,6 +377,7 @@ async function evr(){
  h+='</tbody></table></div>'
   +'<div class="bar"><span class="leg" style="padding:0">النقاط = الكوالتي + البونص − المستيكات · الكوالتي من الأيام المحفوظة · الفترة: '+esc(D.per.lb)+'</span><div class="fl">'
   +(ro()?'':'<button class="btn" id="evsv">حفظ التقييم</button>')
+  +(ro()||S.cl[mo]?'':'<button class="btn g" data-cl="'+mo+'">إنهاء الشهر '+mo+'</button>')
   +'<button class="btn g" id="evpr">طباعة التقرير</button></div></div></div>'
   +'<p class="leg">الكوالتي والمستيكات بتتجمّع تلقائي من السيستم. الأوردرات والإجازات والبونص بتتكتب هنا في كل نصف شهر، وعرض "الشهر كامل" بيجمع النصفين.</p>';
  return h}
