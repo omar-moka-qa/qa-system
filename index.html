@@ -335,19 +335,19 @@ function evSet(id,k,v){if(evh==='mm')return;const mo=evMonth();S.ev=S.ev||{};con
  let n=Math.round(+v);if(!Number.isFinite(n))n=0;n=k==='o'?Math.min(1e5,Math.max(0,n)):k==='l'?Math.min(1e4,Math.max(0,n)):Math.min(1e4,Math.max(-1e4,n));x[k]=n;
  if(!x.o&&!x.b&&!x.l)delete H[id]}
 function evData(st){const per=evPer(),mo=evMonth(),out={};
- const rec=id=>out[id]||(out[id]={o:0,b:0,lv:0,mk:0,qs:0,qn:0});
+ const rec=id=>out[id]||(out[id]={o:0,b:0,lv:0,w:0,mk:0,pn:0,qs:0,qn:0});
  Object.keys(st.days).forEach(k=>{const d=st.days[k];if(!d||!d.saved||k<per.f||k>per.t)return;
   Object.keys(d.a).forEach(id=>{const a=d.a[id],r=rec(id);
    (a.c||[]).forEach(c=>{const v=cs(c);if(v!==null){r.qs+=v;r.qn++}})})});
- (st.mk||[]).forEach(x=>{if(x.d<per.f||x.d>per.t||x.k===2)return;rec(x.a).mk++});
+ (st.mk||[]).forEach(x=>{if(x.d<per.f||x.d>per.t)return;const r=rec(x.a);if(x.k===1)r.w++;else if(x.k===2)r.pn++;else r.mk++});
  const E=st.ev&&st.ev[mo]?st.ev[mo]:{};
  (evh==='mm'?['h1','h2']:[evh]).forEach(h=>{const H=E[h]||{};Object.keys(H).forEach(id=>{const x=H[id];if(!x)return;const r=rec(id);r.o+=x.o||0;r.b+=x.b||0;r.lv+=x.l||0})});
  const rows=Object.keys(out).map(id=>{const r=out[id],g=st.ag.find(y=>y.id===id);
   const q=r.qn?r.qs/r.qn:null,qp=q===null?null:Math.round(q*1000)/10;
-  return{id,name:g?g.name:id,o:r.o,b:r.b,lv:r.lv,mk:r.mk,q,qp,pts:Math.round(qp||0)+r.b-r.mk,has:r.qn>0||r.mk>0||r.lv>0||r.o>0||r.b>0}});
+  return{id,name:g?g.name:id,o:r.o,b:r.b,lv:r.lv,w:r.w,mk:r.mk,pn:r.pn,dd:r.w+r.mk*2+r.pn*3,q,qp,pts:Math.round(qp||0)+r.b-(r.w+r.mk*2+r.pn*3),has:r.qn>0||r.w>0||r.mk>0||r.pn>0||r.lv>0||r.o>0||r.b>0}});
  const adm=!ro()&&evh!=='mm';
- if(adm)st.ag.forEach(g=>{if(g.on&&!out[g.id])rows.push({id:g.id,name:g.name,o:0,b:0,lv:0,mk:0,q:null,qp:null,pts:0,has:false})});
- rows.sort((a,b)=>((b.has?1:0)-(a.has?1:0))||b.pts-a.pts||(b.qp||0)-(a.qp||0)||a.mk-b.mk||a.name.localeCompare(b.name,'ar'));
+ if(adm)st.ag.forEach(g=>{if(g.on&&!out[g.id])rows.push({id:g.id,name:g.name,o:0,b:0,lv:0,w:0,mk:0,pn:0,dd:0,q:null,qp:null,pts:0,has:false})});
+ rows.sort((a,b)=>((b.has?1:0)-(a.has?1:0))||b.pts-a.pts||(b.qp||0)-(a.qp||0)||a.dd-b.dd||a.name.localeCompare(b.name,'ar'));
  return{per,rows:adm?rows:rows.filter(r=>r.has)}}
 async function evr(){
  let st=S;
@@ -360,9 +360,9 @@ async function evr(){
   +'<div class="evhz" role="group" aria-label="الفترة">'
   +[['h1','النصف الأول (1 – 15)'],['h2','النصف التاني (16 – آخر الشهر)'],['mm','الشهر كامل']].map(x=>'<button data-evh="'+x[0]+'" aria-pressed="'+(evh===x[0])+'">'+x[1]+'</button>').join('')
   +'</div></div></div>';
- if(top.length)h+='<div class="pdm">'+top.map((r,i)=>'<div class="pd p'+(i+1)+'"><div class="mdl">'+['🥇','🥈','🥉'][i]+'</div><b>'+esc(r.name)+'</b><div class="pp">'+r.pts+' نقطة</div><small>كوالتي '+(r.qp===null?'—':r.qp+'%')+' · '+r.o+' أوردر · '+r.mk+' مستيكة</small></div>').join('')+'</div>';
- h+='<div class="card"><div class="wrap"><table><thead><tr><th>الترتيب</th><th>الأيجنت</th><th>الأوردرات</th><th>الإجازات</th><th>البونص</th><th>المستيكات</th><th>الكوالتي</th><th>النقاط</th></tr></thead><tbody>';
- if(!rows.length)h+='<tr><td colspan="8" class="ord">مفيش بيانات في الفترة دي لسه</td></tr>';
+ if(top.length)h+='<div class="pdm">'+top.map((r,i)=>'<div class="pd p'+(i+1)+'"><div class="mdl">'+['🥇','🥈','🥉'][i]+'</div><b>'+esc(r.name)+'</b><div class="pp">'+r.pts+' نقطة</div><small>كوالتي '+(r.qp===null?'—':r.qp+'%')+' · '+r.o+' أوردر · خصم '+r.dd+'</small></div>').join('')+'</div>';
+ h+='<div class="card"><div class="wrap"><table><thead><tr><th>الترتيب</th><th>الأيجنت</th><th>الأوردرات</th><th>الإجازات</th><th>البونص</th><th>التنبيهات</th><th>المستيكات</th><th>الجزاءات</th><th>الخصم</th><th>الكوالتي</th><th>النقاط</th></tr></thead><tbody>';
+ if(!rows.length)h+='<tr><td colspan="11" class="ord">مفيش بيانات في الفترة دي لسه</td></tr>';
  let rk=0;
  rows.forEach(r=>{if(r.has)rk++;
   const rc=r.has?(rk===1?'r1':rk===2?'r2':rk===3?'r3':''):'';
@@ -371,15 +371,15 @@ async function evr(){
   const bc=adm?'<input class="evi" type="number" min="-10000" max="10000" data-a="'+esc(r.id)+'" data-k="b" value="'+(r.b||'')+'" aria-label="بونص '+esc(r.name)+'">':(r.has?r.b:'—');
   h+='<tr'+(r.has?'':' class="evx"')+'><td class="rk '+rc+'">'+(r.has?'<b>'+rk+'</b>':'—')+'</td>'
    +'<td class="an"><b>'+esc(r.name)+'</b></td>'
-   +'<td>'+oc+'</td><td>'+lc+'</td><td>'+bc+'</td><td>'+(r.has?r.mk:'—')+'</td>'
+   +'<td>'+oc+'</td><td>'+lc+'</td><td>'+bc+'</td><td>'+(r.has?r.w:'—')+'</td><td>'+(r.has?r.mk:'—')+'</td><td>'+(r.has?r.pn:'—')+'</td><td>'+(r.has?r.dd:'—')+'</td>'
    +'<td>'+(r.q===null?'—':bdg(r.q))+'</td>'
    +'<td>'+(r.has?'<b style="font-size:15px">'+r.pts+'</b>':'—')+'</td></tr>'});
  h+='</tbody></table></div>'
-  +'<div class="bar"><span class="leg" style="padding:0">النقاط = الكوالتي + البونص − المستيكات · الكوالتي من الأيام المحفوظة · الفترة: '+esc(D.per.lb)+'</span><div class="fl">'
+  +'<div class="bar"><span class="leg" style="padding:0">النقاط = الكوالتي + البونص − الخصم (تنبيه = 1 · مستيك = 2 · جزاء = 3) · الكوالتي من الأيام المحفوظة · الفترة: '+esc(D.per.lb)+'</span><div class="fl">'
   +(ro()?'':'<button class="btn" id="evsv">حفظ التقييم</button>')
   +(ro()||S.cl[mo]?'':'<button class="btn g" data-cl="'+mo+'">إنهاء الشهر '+mo+'</button>')
   +'<button class="btn g" id="evpr">طباعة التقرير</button></div></div></div>'
-  +'<p class="leg">الكوالتي والمستيكات بتتجمّع تلقائي من السيستم. الأوردرات والإجازات والبونص بتتكتب هنا في كل نصف شهر، وعرض "الشهر كامل" بيجمع النصفين.</p>';
+  +'<p class="leg">الكوالتي والتنبيهات والمستيكات والجزاءات بتتجمّع تلقائي من السيستم. الأوردرات والإجازات والبونص بتتكتب هنا في كل نصف شهر، وعرض "الشهر كامل" بيجمع النصفين.</p>';
  return h}
 async function publishEv(){if(!AUTH||ro())return 0;let base=null;try{base=await latest()}catch(e){}
  const out=base&&base.data?clean(JSON.parse(JSON.stringify(base.data))):clean(JSON.parse(JSON.stringify(S)));
