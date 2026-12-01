@@ -473,7 +473,7 @@ document.addEventListener('click',async e=>{
  if(e.target.id==='lgb'){logout();return}
  const mb=e.target.closest('[data-md]');if(mb){mode=mb.dataset.md;tab=mode==='q'?'t1':'m1';fa='';render();return}
  if(e.target.closest('[data-xm]')){dlm();return}
- const cl=e.target.closest('[data-cl]');if(cl){if(ro())return;const k=cl.dataset.cl;if(confirm('تنهي شهر '+k+' وتحفظه في الأرشيف؟ التسجيل فيه هيتقفل لحد ما تعيد فتحه.')){let sn=null;try{sn=(await srv('snap',{mo:k})).snap}catch(e){}if(!sn){toast('تعذّر إنهاء الشهر، جرّب تاني');return}S.cl[k]=sn;persist();render();const okc=await publishCl(k);toast(okc?'تم إنهاء الشهر وحفظه في الأرشيف وظهر للكل':'تم إنهاء الشهر على الجهاز بس — النشر على السيرفر فشل')}return}
+ const cl=e.target.closest('[data-cl]');if(cl){if(ro())return;const k=cl.dataset.cl;if(confirm('تنهي شهر '+k+' وتحفظه في الأرشيف؟ التسجيل فيه هيتقفل لحد ما تعيد فتحه.')){let sn=null;try{sn=(await srv('snap',{mo:k})).snap}catch(e){}if(!sn){toast('تعذّر إنهاء الشهر، جرّب تاني');return}S.cl[k]=sn;{const y=+k.slice(0,4),m=+k.slice(5,7);date=(m===12?(y+1)+'-01':y+'-'+p2(m+1))+'-01';evm='';}persist();render();const okc=await publishCl(k);toast(okc?'تم إنهاء الشهر وحفظه في الأرشيف وظهر للكل':'تم إنهاء الشهر على الجهاز بس — النشر على السيرفر فشل')}return}
  const op=e.target.closest('[data-op]');if(op){if(ro())return;if(confirm('تعيد فتح شهر '+op.dataset.op+'؟')){delete S.cl[op.dataset.op];persist();render()}return}
  const av=e.target.closest('[data-av]');if(av){avm=av.dataset.av;render();return}
  if(e.target.id==='bkx'){save(new Blob([JSON.stringify(S)],{type:'application/json'}),'quality-backup-'+new Date().toISOString().slice(0,10)+'.json','تم تنزيل النسخة الاحتياطية');return}
