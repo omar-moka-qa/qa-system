@@ -182,7 +182,7 @@ function clean(o){
   Object.keys(A).slice(0,300).forEach(id=>{const x=A[id];if(id==='__proto__'||!x||typeof x!=='object')return;
    d.a[id]={m:x.m===1||x.m===2?x.m:0,c:arr(x.c,3,r=>arr(r,9,q=>q===1||q===0?q:null)),n:arr(x.n,3,q=>tx(q,200)),cn:arr(x.cn,3,q=>tx(q,60)),cp:arr(x.cp,3,q=>tx(q,30))}});
   s.days[k]=d});
- (Array.isArray(o.mk)?o.mk:[]).slice(0,20000).forEach(x=>{if(x&&typeof x.a==='string'&&DRE.test(x.d)&&tx(x.t,60).trim())s.mk.push({id:tx(String(x.id||Math.random()),30),a:tx(x.a,40),d:x.d,t:tx(x.t,60),s:x.s===1||x.s===2?x.s:0,k:x.k===1?1:0,p:tx(x.p,100),r:tx(x.r,60),n:tx(x.n,200)})});
+ (Array.isArray(o.mk)?o.mk:[]).slice(0,20000).forEach(x=>{if(x&&typeof x.a==='string'&&DRE.test(x.d)&&tx(x.t,60).trim())s.mk.push({id:tx(String(x.id||Math.random()),30),a:tx(x.a,40),d:x.d,t:tx(x.t,60),s:x.s===1||x.s===2?x.s:0,k:x.k===1?1:x.k===2?2:0,p:tx(x.p,100),r:tx(x.r,60),n:tx(x.n,200)})});
  const CL=o.cl&&typeof o.cl==='object'?o.cl:{},nn=q=>Number.isFinite(q)?q:0;
  Object.keys(CL).slice(0,240).forEach(k=>{const v=CL[k];if(!/^\d{4}-\d{2}$/.test(k)||!v||!Array.isArray(v.rows))return;
   s.cl[k]={at:DRE.test(v.at)?v.at:'',rows:v.rows.slice(0,300).map(r=>({n:tx(r&&r.n,60),sc:r&&Number.isFinite(r.sc)?r.sc:null,calls:nn(r&&r.calls),t:nn(r&&r.t),w:nn(r&&r.w),pen:nn(r&&r.pen),cy:nn(r&&r.cy)}))}});
@@ -339,7 +339,7 @@ function evData(st){const per=evPer(),mo=evMonth(),out={};
  Object.keys(st.days).forEach(k=>{const d=st.days[k];if(!d||!d.saved||k<per.f||k>per.t)return;
   Object.keys(d.a).forEach(id=>{const a=d.a[id],r=rec(id);
    (a.c||[]).forEach(c=>{const v=cs(c);if(v!==null){r.qs+=v;r.qn++}})})});
- (st.mk||[]).forEach(x=>{if(x.d<per.f||x.d>per.t)return;rec(x.a).mk++});
+ (st.mk||[]).forEach(x=>{if(x.d<per.f||x.d>per.t||x.k===2)return;rec(x.a).mk++});
  const E=st.ev&&st.ev[mo]?st.ev[mo]:{};
  (evh==='mm'?['h1','h2']:[evh]).forEach(h=>{const H=E[h]||{};Object.keys(H).forEach(id=>{const x=H[id];if(!x)return;const r=rec(id);r.o+=x.o||0;r.b+=x.b||0;r.lv+=x.l||0})});
  const rows=Object.keys(out).map(id=>{const r=out[id],g=st.ag.find(y=>y.id===id);
@@ -400,6 +400,7 @@ function szNT(){document.querySelectorAll('textarea.nt').forEach(t=>{t.style.hei
  $('#dt').value=date;$('#dtl').textContent=mode==='q'?'تاريخ السماع':'التاريخ';$('#st').hidden=mode!=='q';
  const m=$('#mn');
  const dayUi=(ds,sv)=>{if(mode==='m'){$('#dys').innerHTML='';return}
+  ds=ds.filter(k=>k.slice(0,7)===date.slice(0,7)||!S.cl[k.slice(0,7)]);
   $('#dys').innerHTML=ds.length?'<span>الأيام المحفوظة:</span>'+ds.map(k=>`<button data-d="${k}"${k===date?' aria-current="true"':''}>${k}</button>`).join(''):'';
   $('#st').className='chip'+(sv?' s':'');$('#st').textContent=sv?'اليوم محفوظ':'لم يُحفظ بعد';
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab))};
@@ -479,7 +480,7 @@ document.addEventListener('click',async e=>{
  if(e.target.id==='bkx'){save(new Blob([JSON.stringify(S)],{type:'application/json'}),'quality-backup-'+new Date().toISOString().slice(0,10)+'.json','تم تنزيل النسخة الاحتياطية');return}
  if(e.target.id==='bki'){if(ro())return;$('#bkf').click();return}
  const dm=e.target.closest('[data-del]');if(dm){if(ro())return;const x=S.mk.find(y=>y.id===dm.dataset.del);if(x&&S.cl[x.d.slice(0,7)]){toast('الشهر ده منتهي، أعد فتحه من الأرشيف الأول');return}if(x&&confirm('تحذف الخطأ ده؟')){const dk=x.d;S.mk=S.mk.filter(y=>y.id!==dm.dataset.del);day(dk).saved=false;persist();const ok=await publishMk(dk);render();toast(ok?'تم الحذف وظهر للكل':'تم الحذف على جهازك بس')}return}
- if(e.target.id==='mkadd'){if(ro())return;const a=$('#mka').value,t=$('#mkt').value.trim().slice(0,60),k=+$('#mkk').value?1:0;if(!a||!t){toast('اختار الأيجنت واكتب نوع الخطأ');return}
+ if(e.target.id==='mkadd'){if(ro())return;const a=$('#mka').value,t=$('#mkt').value.trim().slice(0,60),k=[1,2].includes(+$('#mkk').value)?+$('#mkk').value:0;if(!a||!t){toast('اختار الأيجنت واكتب نوع الخطأ');return}
   if(S.cl[date.slice(0,7)]){toast('الشهر ده منتهي، أعد فتحه من الأرشيف الأول');return}
   S.mk.push({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),a,d:date,t,s:0,k,p:'',r:$('#mkr').value.trim().slice(0,60),n:$('#mkn').value.trim().slice(0,200)});ma=a;day(date).saved=false;persist();
   let bm='تم التسجيل';try{bm=(await srv('msg',{a,mo:date.slice(0,7),k})).msg}catch(e){}render();
