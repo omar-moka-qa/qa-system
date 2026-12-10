@@ -306,7 +306,7 @@ async function login(){const u=document.getElementById('lgu').value.trim(),p=doc
   try{localStorage.setItem(AKEY,JSON.stringify(AUTH))}catch(e){}
   document.getElementById('lg').style.display='none';boot()}catch(e){lgmsg('حصلت مشكلة في الاتصال، جرّب تاني')}}
 function logout(){const tok=AUTH&&AUTH.t;AUTH=null;try{localStorage.removeItem(AKEY)}catch(e){}try{if(tok)fetch(SU+'/auth/v1/logout',{method:'POST',headers:{'apikey':SK,'Authorization':'Bearer '+tok}}).catch(function(){})}catch(e){}try{const lg=document.getElementById('lg');if(lg)lg.style.display='block';const u=document.getElementById('lgu'),p=document.getElementById('lgp');if(u)u.value='';if(p)p.value='';lgmsg('تم تسجيل الخروج، ادخل تاني');document.body.classList.remove('ro');window.scrollTo(0,0)}catch(e){}try{location.replace(location.pathname+'?_out='+Date.now())}catch(e){try{location.href=location.pathname+'?_out='+Date.now()}catch(_){}}}
-const BUILD='2026-12-10-ded2';
+const BUILD='2026-12-10-ded3';
 async function chkUpd(){if(!AUTH||DIRTY)return;try{if(document.querySelector('dialog[open]'))return;const r=await fetch(location.pathname+'?_u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?_v='+Date.now())}catch(e){}}
 async function boot(){
  if(!AUTH){document.getElementById('lg').style.display='block';return}
@@ -429,8 +429,10 @@ function dedList(){const per=ddPer();return ded.filter(x=>{const d=dday(x.d);ret
 function ddRender(){const el=$('#ddb2');if(!el)return;
  const per=ddPer(),list=dedList(),tot=Math.round(list.reduce((s,x)=>s+(Number(x.amount)||0),0)*100)/100,by={advance:0,charge:0,penalty:0};
  list.forEach(x=>{by[x.kind]=(by[x.kind]||0)+(Number(x.amount)||0)});
- const ag=S.ag.map(g=>'<option value="'+esc(g.id)+'"'+(dfa===g.id?' selected':'')+'>'+esc(g.name)+'</option>').join('');
- const ag2=S.ag.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('');
+ const agl=S.ag.map(g=>({id:g.id,name:g.name}));
+ ded.forEach(x=>{if(!agl.some(a=>a.id===x.agent_id))agl.push({id:x.agent_id,name:x.agent_name||x.agent_id})});
+ const ag=agl.map(g=>'<option value="'+esc(g.id)+'"'+(dfa===g.id?' selected':'')+'>'+esc(g.name)+'</option>').join('');
+ const ag2=agl.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('');
  let h='<div class="ddtop"><span class="leg" style="padding:0">الأيجنت</span><select id="dfa" aria-label="فلتر الأيجنت"><option value="">كل الأيجنتات</option>'+ag+'</select>'
   +'<input type="month" id="dfm" class="evm" value="'+esc(dfm||evMonth())+'" aria-label="الشهر">'
   +'<div class="evhz" role="group" aria-label="الفترة">'+[['h1','1 – 15'],['h2','16 – آخر الشهر'],['mm','الشهر كامل']].map(x=>'<button data-dph="'+x[0]+'" aria-pressed="'+((dfh||'h1')===x[0])+'">'+x[1]+'</button>').join('')+'</div></div>';
@@ -439,6 +441,7 @@ function ddRender(){const el=$('#ddb2');if(!el)return;
   +'<input id="ddv" type="number" min="0" step="0.5" inputmode="decimal" placeholder="المبلغ بالجنيه" aria-label="المبلغ">'
   +'<input id="ddd" type="date" value="'+fmt(new Date())+'" aria-label="التاريخ">'
   +'<input id="ddr" class="wide" maxlength="80" placeholder="السبب (اختياري)" aria-label="السبب">'
+  +'<input id="ddn" class="wide" maxlength="60" placeholder="أو اكتب اسم أيجنت مش في القائمة (سوبر فايز مثلاً)" aria-label="اسم أيجنت خارج القائمة">'
   +'<button class="btn wide" id="ddadd">إضافة الخصم</button></div>';
  h+='<div class="ddsum"><span>إجمالي الخصومات — '+esc(per.lb)+'</span><span>'+egp(tot)+' جنيه</span></div>';
  h+='<div class="ddl">سلفة '+egp(by.advance)+' · تحميلات '+egp(by.charge)+' · جزاء '+egp(by.penalty)+' — المبالغ بالجنيه وبتتخصم من القبض.</div>';
@@ -449,11 +452,11 @@ function ddRender(){const el=$('#ddb2');if(!el)return;
  h+='<div class="bar" style="border-top:0;padding:12px 0 0"><span class="leg" style="padding:0">الخصومات بتتخزن في جدول منفصل، وحساب الجيست مش بيشوفها.</span><div class="fl"><button class="btn g" id="ddxl">تصدير Excel</button></div></div>';
  el.innerHTML=h}
 async function dedAdd(){if(ro())return;
- const a=$('#dda').value,k=$('#ddk').value,v=Math.round((Number($('#ddv').value)||0)*100)/100,d=$('#ddd').value,r=$('#ddr').value.trim().slice(0,80);
+ const nm=$('#ddn')?$('#ddn').value.trim():'',a=nm||$('#dda').value,k=$('#ddk').value,v=Math.round((Number($('#ddv').value)||0)*100)/100,d=$('#ddd').value,r=$('#ddr').value.trim().slice(0,80);
  if(!a){toast('اختار الأيجنت الأول');return}
  if(!(v>0)){toast('اكتب مبلغ أكبر من صفر');return}
  if(!DRE.test(d)){toast('اختار تاريخ الخصم');return}
- const g=S.ag.find(x=>x.id===a),body={agent_id:a,agent_name:g?g.name:a,kind:k,amount:v,reason:r,d:d};
+ const g=S.ag.find(x=>x.id===a),body={agent_id:a,agent_name:nm||(g?g.name:a),kind:k,amount:v,reason:r,d:d};
  let ok=false;try{const res=await areq('/rest/v1/qa_deductions',{method:'POST',headers:{'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(body)});ok=res.ok}catch(e){}
  if(!ok){toast('تعذّر حفظ الخصم — جرّب تاني');return}
  await dedLoad();ddRender();const sel=$('#dda');if(sel)sel.value=a;render();toast('تم إضافة الخصم: '+egp(v)+' جنيه')}
