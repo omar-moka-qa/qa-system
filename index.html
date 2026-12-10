@@ -306,7 +306,7 @@ async function login(){const u=document.getElementById('lgu').value.trim(),p=doc
   try{localStorage.setItem(AKEY,JSON.stringify(AUTH))}catch(e){}
   document.getElementById('lg').style.display='none';boot()}catch(e){lgmsg('حصلت مشكلة في الاتصال، جرّب تاني')}}
 function logout(){const tok=AUTH&&AUTH.t;AUTH=null;try{localStorage.removeItem(AKEY)}catch(e){}try{if(tok)fetch(SU+'/auth/v1/logout',{method:'POST',headers:{'apikey':SK,'Authorization':'Bearer '+tok}}).catch(function(){})}catch(e){}try{const lg=document.getElementById('lg');if(lg)lg.style.display='block';const u=document.getElementById('lgu'),p=document.getElementById('lgp');if(u)u.value='';if(p)p.value='';lgmsg('تم تسجيل الخروج، ادخل تاني');document.body.classList.remove('ro');window.scrollTo(0,0)}catch(e){}try{location.replace(location.pathname+'?_out='+Date.now())}catch(e){try{location.href=location.pathname+'?_out='+Date.now()}catch(_){}}}
-const BUILD='2026-12-10-ded1';
+const BUILD='2026-12-10-ded2';
 async function chkUpd(){if(!AUTH||DIRTY)return;try{if(document.querySelector('dialog[open]'))return;const r=await fetch(location.pathname+'?_u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?_v='+Date.now())}catch(e){}}
 async function boot(){
  if(!AUTH){document.getElementById('lg').style.display='block';return}
@@ -468,6 +468,7 @@ async function dedXl(){const per=ddPer(),list=dedList();
  const tot=Math.round(list.reduce((s,x)=>s+(Number(x.amount)||0),0)*100)/100;
  rows.push([{v:'الإجمالي',s:1},{v:'',s:1},{v:'',s:1},{v:tot,s:1},{v:'',s:1}]);
  await xl('Agent-Deductions-'+per.f+'_'+per.t+'.xlsx',[['الخصومات',rows]],'تم تصدير الخصومات')}
+function bkJSON(){const o=JSON.parse(JSON.stringify(S));if(!ro())o.deductions=ded.map(x=>({id:x.id,agent_id:x.agent_id,agent_name:x.agent_name,kind:x.kind,amount:Number(x.amount)||0,reason:x.reason||'',d:dday(x.d)}));return JSON.stringify(o)}
 
 const TABS={q:[['t1','سماع اليوم'],['t2','تقييم اليوم'],['t3','التقييم الشهري / فترة']],m:[['m1','تسجيل الأخطاء'],['m0','تقرير الأخطاء اليومي'],['m2','تقرير الأخطاء الشهري'],['m3','تقييم الأيجنت مع الكوالتي'],['m6','تقييم الأيجنتات 🏆'],['m5','أرشيف الشهور']]};
 let mode='q',ma='',avm='',rg=null;
@@ -546,8 +547,8 @@ async function dlm(){
  let r;try{r=await srv('dlm')}catch(e){toast('تعذّر تجهيز الملف');return}
  if(r.empty){toast('مفيش أخطاء متسجلة لسه');return}
  await xl('Mistakes-Report.xlsx',r.sheets,'تم تجهيز ملف الأخطاء')}
-async function exp(){flush();
- try{await save(new Blob([JSON.stringify(S)],{type:'application/json'}),'Quality-System-data-'+new Date().toISOString().slice(0,10)+'.json','تم تنزيل نسخة البيانات')}
+async function exp(){flush();if(!ro())await dedLoad();
+ try{await save(new Blob([bkJSON()],{type:'application/json'}),'Quality-System-data-'+new Date().toISOString().slice(0,10)+'.json','تم تنزيل نسخة البيانات')}
  catch(e){toast('تعذّر تجهيز النسخة')}}
 const BK='<hr style="border:0;border-top:1px solid var(--ln);margin:14px 0"><b>النسخة الاحتياطية</b><p class="leg" style="padding:6px 0">نزّل نسخة من كل بياناتك (الكوالتي + الأخطاء) واحتفظ بيها، وتقدر ترجّعها في أي وقت.</p><div class="fl"><button class="btn g" id="bkx">تصدير نسخة</button><button class="btn g" id="bki">استرجاع من نسخة</button><button class="btn g" id="vls">النسخ السابقة (استرجاع)</button><input type="file" id="bkf" accept=".json,application/json" hidden></div>';
 document.addEventListener('click',async e=>{
@@ -558,7 +559,7 @@ document.addEventListener('click',async e=>{
  const cl=e.target.closest('[data-cl]');if(cl){if(ro())return;const k=cl.dataset.cl;if(confirm('تنهي شهر '+k+' وتحفظه في الأرشيف؟ التسجيل فيه هيتقفل لحد ما تعيد فتحه.')){let sn=null;try{sn=(await srv('snap',{mo:k})).snap}catch(e){}if(!sn){toast('تعذّر إنهاء الشهر، جرّب تاني');return}S.cl[k]=sn;{const y=+k.slice(0,4),m=+k.slice(5,7);date=(m===12?(y+1)+'-01':y+'-'+p2(m+1))+'-01';evm='';}persist();render();const okc=await publishCl(k);toast(okc?'تم إنهاء الشهر وحفظه في الأرشيف وظهر للكل':'تم إنهاء الشهر على الجهاز بس — النشر على السيرفر فشل')}return}
  const op=e.target.closest('[data-op]');if(op){if(ro())return;if(confirm('تعيد فتح شهر '+op.dataset.op+'؟')){delete S.cl[op.dataset.op];persist();render()}return}
  const av=e.target.closest('[data-av]');if(av){avm=av.dataset.av;render();return}
- if(e.target.id==='bkx'){save(new Blob([JSON.stringify(S)],{type:'application/json'}),'quality-backup-'+new Date().toISOString().slice(0,10)+'.json','تم تنزيل النسخة الاحتياطية');return}
+ if(e.target.id==='bkx'){if(!ro())await dedLoad();save(new Blob([bkJSON()],{type:'application/json'}),'quality-backup-'+new Date().toISOString().slice(0,10)+'.json','تم تنزيل النسخة الاحتياطية');return}
  if(e.target.id==='bki'){if(ro())return;$('#bkf').click();return}
  const dm=e.target.closest('[data-del]');if(dm){if(ro())return;const x=S.mk.find(y=>y.id===dm.dataset.del);if(x&&S.cl[x.d.slice(0,7)]){toast('الشهر ده منتهي، أعد فتحه من الأرشيف الأول');return}if(x&&confirm('تحذف الخطأ ده؟')){const dk=x.d;S.mk=S.mk.filter(y=>y.id!==dm.dataset.del);day(dk).saved=false;persist();const ok=await publishMk(dk);render();toast(ok?'تم الحذف وظهر للكل':'تم الحذف على جهازك بس')}return}
  if(e.target.id==='mkadd'){if(ro())return;const a=$('#mka').value,t=$('#mkt').value.trim().slice(0,60),k=[1,2].includes(+$('#mkk').value)?+$('#mkk').value:0;if(!a||!t){toast('اختار الأيجنت واكتب نوع الخطأ');return}
