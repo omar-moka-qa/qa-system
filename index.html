@@ -306,7 +306,7 @@ async function login(){const u=document.getElementById('lgu').value.trim(),p=doc
   try{localStorage.setItem(AKEY,JSON.stringify(AUTH))}catch(e){}
   document.getElementById('lg').style.display='none';boot()}catch(e){lgmsg('حصلت مشكلة في الاتصال، جرّب تاني')}}
 function logout(){const tok=AUTH&&AUTH.t;AUTH=null;try{localStorage.removeItem(AKEY)}catch(e){}try{if(tok)fetch(SU+'/auth/v1/logout',{method:'POST',headers:{'apikey':SK,'Authorization':'Bearer '+tok}}).catch(function(){})}catch(e){}try{const lg=document.getElementById('lg');if(lg)lg.style.display='block';const u=document.getElementById('lgu'),p=document.getElementById('lgp');if(u)u.value='';if(p)p.value='';lgmsg('تم تسجيل الخروج، ادخل تاني');document.body.classList.remove('ro');window.scrollTo(0,0)}catch(e){}try{location.replace(location.pathname+'?_out='+Date.now())}catch(e){try{location.href=location.pathname+'?_out='+Date.now()}catch(_){}}}
-const BUILD='2026-12-11-ded4';
+const BUILD='2026-12-11-ded5';
 async function chkUpd(){if(!AUTH||DIRTY)return;try{if(document.querySelector('dialog[open]'))return;const r=await fetch(location.pathname+'?_u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?_v='+Date.now())}catch(e){}}
 async function boot(){
  if(!AUTH){document.getElementById('lg').style.display='block';return}
@@ -404,7 +404,7 @@ async function evr(){
   +(ro()||S.cl[mo]?'':'<button class="btn g" data-cl="'+mo+'">إنهاء الشهر '+mo+'</button>')
   +'<button class="btn g" id="evpr">طباعة التقرير</button></div></div></div>'
   +'<p class="leg">الكوالتي والتنبيهات والمستيكات والجزاءات بتتجمّع تلقائي من السيستم. الأوردرات والإجازات والبونص بتتكتب هنا في كل نصف شهر، وعرض "الشهر كامل" بيجمع النصفين.</p>'
-  +(isAdm&&DEDERR?'<p class="leg" style="color:#a33">⚠ تعذّر تحميل الخصومات من السيرفر — اعمل تحديث للصفحة.</p>':'')+(isAdm?'<p class="leg">عمود «إجمالي الخصومات» بيجمع السلف والتحميلات والجزاء بالجنيه من زرار «تحميلات وسلف الأيجنت» — دي فلوس بتتخصم من القبض، ومش بتغيّر نقاط الكوالتي.</p>':'');
+  +(isAdm&&DEDERR?'<p class="leg" style="color:#a33">⚠ تعذّر تحميل الخصومات — '+esc(DEDMSG)+'</p>':'')+(isAdm?'<p class="leg">عمود «إجمالي الخصومات» بيجمع السلف والتحميلات والجزاء بالجنيه من زرار «تحميلات وسلف الأيجنت» — دي فلوس بتتخصم من القبض، ومش بتغيّر نقاط الكوالتي.</p>':'');
  return h}
 async function publishEv(){if(!AUTH||ro())return 0;let base=null;try{base=await latest()}catch(e){}
  const out=base&&base.data?clean(JSON.parse(JSON.stringify(base.data))):clean(JSON.parse(JSON.stringify(S)));
@@ -416,10 +416,10 @@ async function publishEv(){if(!AUTH||ro())return 0;let base=null;try{base=await 
 
 /* ===== تحميلات وسلف الأيجنت (خصومات بالجنيه) ===== */
 const DK={advance:'سلفة',charge:'تحميل',penalty:'جزاء'};
-let ded=[],dfa='',dfm='',dfh='',DEDERR=false;
+let ded=[],dfa='',dfm='',dfh='',DEDERR=false,DEDMSG='';
 const egp=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
 const dday=d=>String(d||'').slice(0,10);
-async function dedLoad(){if(!AUTH||ro())return;try{const r=await areq('/rest/v1/qa_deductions?select=id,agent_id,agent_name,kind,amount,reason,d&order=d.desc,id.desc&limit=2000');if(!r.ok){ded=[];DEDERR=true;return}const j=await r.json();ded=Array.isArray(j)?j:[];DEDERR=false}catch(e){ded=[];DEDERR=true}}
+async function dedLoad(){if(!AUTH||ro())return;try{const r=await areq('/rest/v1/qa_deductions?select=id,agent_id,agent_name,kind,amount,reason,d&order=d.desc,id.desc&limit=2000');if(!r.ok){ded=[];DEDERR=true;let c='';try{c=(await r.json()).code||''}catch(e2){}DEDMSG=r.status===401?'انتهت الجلسة — اضغط خروج وادخل تاني':('كود '+r.status+(c?' · '+c:''));return}const j=await r.json();ded=Array.isArray(j)?j:[];DEDERR=false;DEDMSG=''}catch(e){ded=[];DEDERR=true;DEDMSG='اتأكد من اتصال النت'}}
 function ddPer(){const mo=dfm||evMonth(),last=new Date(+mo.slice(0,4),+mo.slice(5,7),0).getDate();
  if(dfh==='h1')return{f:mo+'-01',t:mo+'-15',lb:'النصف الأول (1 – 15)'};
  if(dfh==='h2')return{f:mo+'-16',t:mo+'-'+p2(last),lb:'النصف التاني (16 – '+last+')'};
@@ -447,7 +447,7 @@ function ddRender(){const el=$('#ddb2');if(!el)return;
  h+='<div class="ddsum"><span>إجمالي الخصومات — '+esc(new Date(+per.f.slice(0,4),+per.f.slice(5,7)-1,1).toLocaleString('ar-EG',{month:'long',year:'numeric'}))+' — '+esc(per.lb)+'</span><span>'+egp(tot)+' جنيه</span></div>';
  h+='<div class="ddl">سلفة '+egp(by.advance)+' · تحميلات '+egp(by.charge)+' · جزاء '+egp(by.penalty)+' — المبالغ بالجنيه وبتتخصم من القبض.</div>';
  h+='<div class="wrap"><table class="ddt"><thead><tr><th>التاريخ</th><th>الأيجنت</th><th>النوع</th><th>المبلغ</th><th>السبب</th><th></th></tr></thead><tbody>';
- if(!list.length)h+='<tr><td colspan="6" class="ord">'+(DEDERR?'تعذّر تحميل الخصومات من السيرفر — اقفل النافذة وافتحها تاني':'مفيش خصومات في الفترة دي')+'</td></tr>';
+ if(!list.length)h+='<tr><td colspan="6" class="ord">'+(DEDERR?'تعذّر تحميل الخصومات — '+esc(DEDMSG):'مفيش خصومات في الفترة دي')+'</td></tr>';
  list.forEach(x=>{h+='<tr><td>'+esc(dday(x.d))+'</td><td>'+esc(dname(x))+'</td><td>'+esc(DK[x.kind]||x.kind)+'</td><td class="am">'+egp(x.amount)+' جنيه</td><td>'+esc(x.reason||'—')+'</td><td><button class="rm" data-ddel="'+esc(String(x.id))+'">حذف</button></td></tr>'});
  h+='</tbody></table></div>';
  h+='<div class="bar" style="border-top:0;padding:12px 0 0"><span class="leg" style="padding:0">الخصومات بتتخزن في جدول منفصل، وحساب الجيست مش بيشوفها.</span><div class="fl"><button class="btn g" id="ddxl">تصدير Excel</button></div></div>';
