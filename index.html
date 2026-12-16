@@ -183,6 +183,7 @@ body.ro .evi{pointer-events:none;opacity:.7}
 <dialog id="dlg"><div class="dh"><b>إدارة الأيجنتات</b><button class="btn g" id="dx">إغلاق</button></div><div id="dlgb"></div></dialog>
 <dialog id="vdlg"><div class="dh"><b>النسخ السابقة</b><button class="btn g" id="vx">إغلاق</button></div><div id="vdlgb" style="padding:14px 18px;max-height:65vh;overflow:auto"></div></dialog>
 <dialog id="ddlg"><div class="dh"><b>تحميلات وسلف الأيجنت</b><button class="btn g" id="ddx">إغلاق</button></div><div id="ddb2"></div></dialog>
+<dialog id="dgdel"><div class="dh"><b>تأكيد الحذف النهائي</b><button class="btn g" id="dgdelx">إلغاء</button></div><div id="dgdelb" style="padding:14px 18px;max-height:70vh;overflow:auto"></div></dialog>
 <footer dir="ltr">Made by <bdi>Mr. Omar Abdelmonem</bdi></footer>
 <div id="toast" role="status"></div>
 <script type="application/json" id="seed"></script>
@@ -195,7 +196,7 @@ const arr=(v,n,f)=>Array.from({length:n},(_,i)=>f(Array.isArray(v)?v[i]:undefine
 function clean(o){
  const s={days:{},ag:[],mk:[],cl:{},ts:0};if(!o||typeof o!=='object')o={};
  (Array.isArray(o.ag)?o.ag:[]).slice(0,200).forEach(g=>{if(g&&typeof g.id==='string'&&g.id&&typeof g.name==='string'&&!s.ag.some(x=>x.id===g.id))s.ag.push({id:tx(g.id,40),name:tx(g.name,60),on:g.on!==false})});
- if(!s.ag.length)s.ag=DEF.map(n=>({id:n,name:n,on:true}));
+ if(!s.ag.length&&!Array.isArray(o.ag))s.ag=DEF.map(n=>({id:n,name:n,on:true}));
  const D=o.days&&typeof o.days==='object'?o.days:{};
  Object.keys(D).slice(0,2000).forEach(k=>{const v=D[k];if(!DRE.test(k)||!v||typeof v!=='object')return;
   const d={saved:v.saved===true,a:{}},A=v.a&&typeof v.a==='object'?v.a:{};
@@ -308,7 +309,7 @@ async function login(){const u=document.getElementById('lgu').value.trim(),p=doc
   try{localStorage.setItem(AKEY,JSON.stringify(AUTH))}catch(e){}
   document.getElementById('lg').style.display='none';boot()}catch(e){lgmsg('حصلت مشكلة في الاتصال، جرّب تاني')}}
 function logout(){const tok=AUTH&&AUTH.t;AUTH=null;try{localStorage.removeItem(AKEY)}catch(e){}try{if(tok)fetch(SU+'/auth/v1/logout',{method:'POST',headers:{'apikey':SK,'Authorization':'Bearer '+tok}}).catch(function(){})}catch(e){}try{const lg=document.getElementById('lg');if(lg)lg.style.display='block';const u=document.getElementById('lgu'),p=document.getElementById('lgp');if(u)u.value='';if(p)p.value='';lgmsg('تم تسجيل الخروج، ادخل تاني');document.body.classList.remove('ro');window.scrollTo(0,0)}catch(e){}try{location.replace(location.pathname+'?_out='+Date.now())}catch(e){try{location.href=location.pathname+'?_out='+Date.now()}catch(_){}}}
-const BUILD='2026-12-16-notes1';
+const BUILD='2026-12-16-del1';
 async function chkUpd(){if(!AUTH||DIRTY)return;try{if(document.querySelector('dialog[open]'))return;const r=await fetch(location.pathname+'?_u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?_v='+Date.now())}catch(e){}}
 async function boot(){
  if(!AUTH){document.getElementById('lg').style.display='block';return}
@@ -505,7 +506,61 @@ async function render(){try{await rd()}catch(e){console.error(e);$('#mn').innerH
 async function srv(op,args){const b={op,ctx:{date,tab,fa,rg,ma,avm,mode},args:args||{}};if(!ro())b.draft=S;
  const r=await areq('/functions/v1/qa-api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw new Error('srv');return await r.json()}
 let GV=0;
-function mg(){$('#dlgb').innerHTML=S.ag.map(g=>`<div class="mr${g.on?'':' off'}"><input class="nm" maxlength="60" data-i="${esc(g.id)}" value="${esc(g.name)}" aria-label="اسم الأيجنت"><button data-tg="${esc(g.id)}">${g.on?'حذف':'استرجاع'}</button></div>`).join('')+'<div class="mr"><input id="nn" maxlength="60" placeholder="اسم أيجنت جديد"><button class="btn" id="ad">إضافة</button></div><p class="leg" style="padding:6px 0 0">الأيجنت المحذوف بيختفي من الأيام الجاية، وبياناته القديمة بتفضل في التقييم والـ Excel. وتقدر ترجّعه في أي وقت.</p>'+BK}
+function agentHit(x,id,nm,shared){const a=String(x.agent_id==null?'':x.agent_id),b=String(x.agent_name==null?'':x.agent_name);return a===id||(!shared&&(a===nm||b===nm))}
+function stripAgent(o,id,nm){
+ const A=Array.isArray(o.ag)?o.ag:[],shared=A.some(g=>g&&g.id!==id&&g.name===nm);
+ o.ag=A.filter(g=>g&&g.id!==id);
+ if(o.days&&typeof o.days==='object')Object.keys(o.days).forEach(k=>{const d=o.days[k];if(d&&d.a&&typeof d.a==='object')delete d.a[id]});
+ if(Array.isArray(o.mk))o.mk=o.mk.filter(x=>x&&x.a!==id);
+ if(o.ev&&typeof o.ev==='object')Object.keys(o.ev).forEach(mo=>{const M=o.ev[mo]||{};['h1','h2'].forEach(h=>{if(M[h]&&typeof M[h]==='object')delete M[h][id]})});
+ if(o.cl&&typeof o.cl==='object'&&!shared)Object.keys(o.cl).forEach(mo=>{const C=o.cl[mo];if(C&&Array.isArray(C.rows))C.rows=C.rows.filter(r=>!r||r.n!==nm)});
+ return o}
+async function publishDel(id,nm){if(!AUTH||ro())return 0;let base=null;try{base=await latest()}catch(e){}
+ const out=base&&base.data?clean(JSON.parse(JSON.stringify(base.data))):clean(JSON.parse(JSON.stringify(S)));
+ stripAgent(out,id,nm);out.ts=Date.now();
+ const ok=await push('حذف أيجنت نهائي: '+nm,out);
+ if(ok){S.ts=out.ts;wpull=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+ return ok}
+let DELPEND=null;
+async function askDelAgent(id){
+ const g=S.ag.find(x=>x.id===id);if(!g)return;
+ try{await dedLoad()}catch(e){}
+ let dys=0,cls=0;
+ Object.keys(S.days).forEach(k=>{const a=S.days[k]&&S.days[k].a?S.days[k].a[id]:null;if(!a)return;const n=(a.c||[]).filter(c=>cs(c)!==null).length;if(n||a.m>0)dys++;cls+=n});
+ const mks=(S.mk||[]).filter(x=>x.a===id).length;
+ const A=Array.isArray(S.ag)?S.ag:[],shared=A.some(x=>x.id!==id&&x.name===g.name);
+ const hit=ded.filter(x=>agentHit(x,id,g.name,shared));
+ const damt=Math.round(hit.reduce((s,x)=>s+(Number(x.amount)||0),0)*100)/100;
+ DELPEND=id;
+ $('#dgdelb').innerHTML='<p style="margin:0 0 10px;font-size:15px">هتحذف <b>«'+esc(g.name)+'»</b> نهائي، وده اللي هيتمسح معاه:</p>'
+  +'<ul style="margin:0 0 10px;padding-inline-start:20px;line-height:1.95;font-size:14px">'
+  +'<li>الأيجنت نفسه — مش هيظهر في قايمة الأيجنتات ولا أي فلتر ولا الترتيب</li>'
+  +'<li>تقييماته: '+dys+' يوم فيه تقييم ('+cls+' مكالمة)</li>'
+  +'<li>أخطاؤه المسجلة: '+mks+'</li>'
+  +'<li>سلفه وتحميلاته وجزاءاته: '+hit.length+' بند بإجمالي '+egp(damt)+' جنيه</li>'
+  +'<li>سطره في أرشيف الشهور والتقييم الشهري</li></ul>'
+  +(DEDERR?'<p class="leg" style="padding:0 0 10px;color:#a33">⚠ تعذّر تحميل الخصومات دلوقتي — الخصومات المرتبطة مش هتتمسح.</p>':'')
+  +'<p style="margin:0 0 14px;font-size:14px;color:#a33"><b>الحذف نهائي:</b> مفيش تراجع ومفيش استرجاع للبيانات دي.</p>'
+  +'<div class="fl"><button class="btn g" id="dgdelc">إلغاء</button><button class="rm" id="dgdelgo" style="font-size:14px;padding:9px 20px;background:#a33;border-color:#a33;color:#fff">حذف نهائي</button></div>';
+ $('#dgdel').showModal();
+}
+async function delAgent(id){
+ if(ro()||!id)return;
+ const g=S.ag.find(x=>x.id===id);if(!g)return;
+ const nm=g.name;
+ const A=Array.isArray(S.ag)?S.ag:[],shared=A.some(x=>x.id!==id&&x.name===nm);
+ const hit=ded.filter(x=>agentHit(x,id,nm,shared));
+ stripAgent(S,id,nm);persist();flush();
+ if(dfa===id)dfa='';if(ma===id)ma='';if(avm===id)avm='';
+ let dfail=0;
+ for(const x of hit){try{const r=await areq('/rest/v1/qa_deductions?id=eq.'+encodeURIComponent(String(x.id)),{method:'DELETE'});if(!r.ok)dfail++}catch(e){dfail++}}
+ try{await dedLoad()}catch(e){}
+ const ok=await publishDel(id,nm);
+ mg();render();
+ if(dfail)toast('اتحذف «'+nm+'» بس '+dfail+' بند خصم مش اتحذف — شيله من تاب الخصومات');
+ else if(ok===1)toast('اتحذف «'+nm+'» نهائي وظهر للكل');
+ else toast('اتحذف على جهازك بس — النشر على السيرفر فشل، اضغط «حفظ اليوم» لما النت يرجع')}
+function mg(){$('#dlgb').innerHTML=S.ag.map(g=>`<div class="mr${g.on?'':' off'}"><input class="nm" maxlength="60" data-i="${esc(g.id)}" value="${esc(g.name)}" aria-label="اسم الأيجنت">${g.on?'':`<button data-tg="${esc(g.id)}">استرجاع</button>`}<button class="rm" data-dg="${esc(g.id)}" aria-label="حذف نهائي ${esc(g.name)}">حذف نهائي</button></div>`).join('')+'<div class="mr"><input id="nn" maxlength="60" placeholder="اسم أيجنت جديد"><button class="btn" id="ad">إضافة</button></div>'+'<p class="leg" style="padding:6px 0 0"><b>حذف نهائي</b> معناه إن الأيجنت يتشال خالص من السيستم: من قايمة الأيجنتات وكل الفلاتر والترتيب، ومعاه تقييماته في كل الأيام والشهور، وأخطاؤه، وسلفه وتحميلاته وجزاءاته، وسطره في أرشيف الشهور. مفيش تراجع بعد الحذف.</p>'+BK}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800)}
 const xe=t=>String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function colL(n){let t='';n++;while(n){const m=(n-1)%26;t=String.fromCharCode(65+m)+t;n=Math.floor((n-1)/26)}return t}
@@ -583,6 +638,9 @@ document.addEventListener('click',async e=>{
  if(e.target.id==='vx'){$('#vdlg').close();return}
  const vr=e.target.closest('[data-vr]');if(vr){restore(+vr.dataset.vr);return}
  const tg=e.target.closest('[data-tg]');if(tg){if(ro())return;const g=S.ag.find(x=>x.id===tg.dataset.tg);if(g){g.on=!g.on;persist();mg();render()}return}
+ const dg=e.target.closest('[data-dg]');if(dg){if(ro())return;askDelAgent(dg.dataset.dg);return}
+ if(e.target.id==='dgdelx'||e.target.id==='dgdelc'){try{$('#dgdel').close()}catch(x){}DELPEND=null;return}
+ if(e.target.id==='dgdelgo'){const did=DELPEND;DELPEND=null;try{$('#dgdel').close()}catch(x){}delAgent(did);return}
  if(e.target.id==='ad'){if(ro())return;const v=$('#nn').value.trim();if(!v){$('#nn').focus();return}S.ag.push({id:'g'+Date.now().toString(36),name:v,on:true});persist();mg();render();return}
  const eh=e.target.closest('[data-evh]');if(eh){evh=eh.dataset.evh;render();return}
  if(e.target.id==='evsv'){if(ro())return;const ok=await publishEv();toast(ok?'اتحفظ التقييم وظهر للكل':'اتحفظ على جهازك بس — هيظهر للكل لما النت يرجع');return}
