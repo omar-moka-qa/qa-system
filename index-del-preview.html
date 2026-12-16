@@ -183,6 +183,7 @@ body.ro .evi{pointer-events:none;opacity:.7}
 <dialog id="dlg"><div class="dh"><b>إدارة الأيجنتات</b><button class="btn g" id="dx">إغلاق</button></div><div id="dlgb"></div></dialog>
 <dialog id="vdlg"><div class="dh"><b>النسخ السابقة</b><button class="btn g" id="vx">إغلاق</button></div><div id="vdlgb" style="padding:14px 18px;max-height:65vh;overflow:auto"></div></dialog>
 <dialog id="ddlg"><div class="dh"><b>تحميلات وسلف الأيجنت</b><button class="btn g" id="ddx">إغلاق</button></div><div id="ddb2"></div></dialog>
+<dialog id="dgdel"><div class="dh"><b>تأكيد الحذف النهائي</b><button class="btn g" id="dgdelx">إلغاء</button></div><div id="dgdelb" style="padding:14px 18px;max-height:70vh;overflow:auto"></div></dialog>
 <footer dir="ltr">Made by <bdi>Mr. Omar Abdelmonem</bdi></footer>
 <div id="toast" role="status"></div>
 <script type="application/json" id="seed"></script>
@@ -520,19 +521,35 @@ async function publishDel(id,nm){if(!AUTH||ro())return 0;let base=null;try{base=
  const ok=await push('حذف أيجنت نهائي: '+nm,out);
  if(ok){S.ts=out.ts;wpull=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
  return ok}
-async function delAgent(id){
- if(ro())return;
+let DELPEND=null;
+async function askDelAgent(id){
  const g=S.ag.find(x=>x.id===id);if(!g)return;
- const nm=g.name;
+ try{await dedLoad()}catch(e){}
  let dys=0,cls=0;
  Object.keys(S.days).forEach(k=>{const a=S.days[k]&&S.days[k].a?S.days[k].a[id]:null;if(!a)return;const n=(a.c||[]).filter(c=>cs(c)!==null).length;if(n||a.m>0)dys++;cls+=n});
  const mks=(S.mk||[]).filter(x=>x.a===id).length;
- try{await dedLoad()}catch(e){}
+ const A=Array.isArray(S.ag)?S.ag:[],shared=A.some(x=>x.id!==id&&x.name===g.name);
+ const hit=ded.filter(x=>agentHit(x,id,g.name,shared));
+ const damt=Math.round(hit.reduce((s,x)=>s+(Number(x.amount)||0),0)*100)/100;
+ DELPEND=id;
+ $('#dgdelb').innerHTML='<p style="margin:0 0 10px;font-size:15px">هتحذف <b>«'+esc(g.name)+'»</b> نهائي، وده اللي هيتمسح معاه:</p>'
+  +'<ul style="margin:0 0 10px;padding-inline-start:20px;line-height:1.95;font-size:14px">'
+  +'<li>الأيجنت نفسه — مش هيظهر في قايمة الأيجنتات ولا أي فلتر ولا الترتيب</li>'
+  +'<li>تقييماته: '+dys+' يوم فيه تقييم ('+cls+' مكالمة)</li>'
+  +'<li>أخطاؤه المسجلة: '+mks+'</li>'
+  +'<li>سلفه وتحميلاته وجزاءاته: '+hit.length+' بند بإجمالي '+egp(damt)+' جنيه</li>'
+  +'<li>سطره في أرشيف الشهور والتقييم الشهري</li></ul>'
+  +(DEDERR?'<p class="leg" style="padding:0 0 10px;color:#a33">⚠ تعذّر تحميل الخصومات دلوقتي — الخصومات المرتبطة مش هتتمسح.</p>':'')
+  +'<p style="margin:0 0 14px;font-size:14px;color:#a33"><b>الحذف نهائي:</b> مفيش تراجع ومفيش استرجاع للبيانات دي.</p>'
+  +'<div class="fl"><button class="btn g" id="dgdelc">إلغاء</button><button class="rm" id="dgdelgo" style="font-size:14px;padding:9px 20px;background:#a33;border-color:#a33;color:#fff">حذف نهائي</button></div>';
+ $('#dgdel').showModal();
+}
+async function delAgent(id){
+ if(ro()||!id)return;
+ const g=S.ag.find(x=>x.id===id);if(!g)return;
+ const nm=g.name;
  const A=Array.isArray(S.ag)?S.ag:[],shared=A.some(x=>x.id!==id&&x.name===nm);
  const hit=ded.filter(x=>agentHit(x,id,nm,shared));
- const damt=Math.round(hit.reduce((s,x)=>s+(Number(x.amount)||0),0)*100)/100;
- const msg='⚠️ حذف نهائي: «'+nm+'»\n\nهيتمسح من السيستم نهائيًا:\n• الأيجنت نفسه من قايمة الأيجنتات وكل الفلاتر والترتيب\n• تقييماته: '+dys+' يوم فيه تقييم ('+cls+' مكالمة)\n• أخطاؤه المسجلة: '+mks+'\n• سلفه/تحميلاته/جزاءاته: '+hit.length+' بند بإجمالي '+egp(damt)+' جنيه\n• سطره في أرشيف الشهور والتقييم الشهري\n\nالحذف نهائي ومش هينفع ترجّعه ولا تستعيد بياناته. تكمل؟'+(DEDERR?'\n\n⚠️ تعذّر تحميل الخصومات دلوقتي — الخصومات المرتبطة مش هتتمسح.':'');
- if(!confirm(msg))return;
  stripAgent(S,id,nm);persist();flush();
  if(dfa===id)dfa='';if(ma===id)ma='';if(avm===id)avm='';
  let dfail=0;
@@ -540,7 +557,7 @@ async function delAgent(id){
  try{await dedLoad()}catch(e){}
  const ok=await publishDel(id,nm);
  mg();render();
- if(dfail)toast('اتحذف «'+nm+'» بس '+dfail+' بند خصم مش اتحذف — جرّب تحذفه من التاب');
+ if(dfail)toast('اتحذف «'+nm+'» بس '+dfail+' بند خصم مش اتحذف — شيله من تاب الخصومات');
  else if(ok===1)toast('اتحذف «'+nm+'» نهائي وظهر للكل');
  else toast('اتحذف على جهازك بس — النشر على السيرفر فشل، اضغط «حفظ اليوم» لما النت يرجع')}
 function mg(){$('#dlgb').innerHTML=S.ag.map(g=>`<div class="mr${g.on?'':' off'}"><input class="nm" maxlength="60" data-i="${esc(g.id)}" value="${esc(g.name)}" aria-label="اسم الأيجنت">${g.on?'':`<button data-tg="${esc(g.id)}">استرجاع</button>`}<button class="rm" data-dg="${esc(g.id)}" aria-label="حذف نهائي ${esc(g.name)}">حذف نهائي</button></div>`).join('')+'<div class="mr"><input id="nn" maxlength="60" placeholder="اسم أيجنت جديد"><button class="btn" id="ad">إضافة</button></div>'+'<p class="leg" style="padding:6px 0 0"><b>حذف نهائي</b> معناه إن الأيجنت يتشال خالص من السيستم: من قايمة الأيجنتات وكل الفلاتر والترتيب، ومعاه تقييماته في كل الأيام والشهور، وأخطاؤه، وسلفه وتحميلاته وجزاءاته، وسطره في أرشيف الشهور. مفيش تراجع بعد الحذف.</p>'+BK}
@@ -621,7 +638,9 @@ document.addEventListener('click',async e=>{
  if(e.target.id==='vx'){$('#vdlg').close();return}
  const vr=e.target.closest('[data-vr]');if(vr){restore(+vr.dataset.vr);return}
  const tg=e.target.closest('[data-tg]');if(tg){if(ro())return;const g=S.ag.find(x=>x.id===tg.dataset.tg);if(g){g.on=!g.on;persist();mg();render()}return}
- const dg=e.target.closest('[data-dg]');if(dg){if(ro())return;delAgent(dg.dataset.dg);return}
+ const dg=e.target.closest('[data-dg]');if(dg){if(ro())return;askDelAgent(dg.dataset.dg);return}
+ if(e.target.id==='dgdelx'||e.target.id==='dgdelc'){try{$('#dgdel').close()}catch(x){}DELPEND=null;return}
+ if(e.target.id==='dgdelgo'){const did=DELPEND;DELPEND=null;try{$('#dgdel').close()}catch(x){}delAgent(did);return}
  if(e.target.id==='ad'){if(ro())return;const v=$('#nn').value.trim();if(!v){$('#nn').focus();return}S.ag.push({id:'g'+Date.now().toString(36),name:v,on:true});persist();mg();render();return}
  const eh=e.target.closest('[data-evh]');if(eh){evh=eh.dataset.evh;render();return}
  if(e.target.id==='evsv'){if(ro())return;const ok=await publishEv();toast(ok?'اتحفظ التقييم وظهر للكل':'اتحفظ على جهازك بس — هيظهر للكل لما النت يرجع');return}
