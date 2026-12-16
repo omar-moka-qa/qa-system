@@ -57,7 +57,9 @@ tr.last td{border-bottom:2px solid var(--ln)}
 .cn{color:var(--mut);font-weight:600}
 select,.nt,.ci{font:inherit;font-size:13px;padding:4px 8px;border-radius:7px;border:1px solid var(--ln);background:var(--sf);color:var(--ink)}
 select{margin-top:6px}
-.nt{width:230px;resize:none;overflow:hidden;line-height:1.45;white-space:pre-wrap;text-align:right;display:block}
+.nt{width:175px;min-width:140px;box-sizing:border-box;min-height:calc(1.45em * 2);resize:none;overflow:hidden;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;text-align:right;display:block}
+.qt th{padding:10px 4px}.qt td{padding:6px 4px}
+.qt .an{min-width:112px}.qt .ci{width:96px}.qt .cl{width:32px}
 .cl{width:36px;height:34px;border-radius:8px;border:1.5px solid var(--ln);background:var(--sf);color:var(--ink);font:inherit;font-size:17px;font-weight:700;cursor:pointer}
 .cl.v1{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
 .cl.v0{background:var(--nobg);border-color:var(--no);color:var(--no)}
@@ -306,7 +308,7 @@ async function login(){const u=document.getElementById('lgu').value.trim(),p=doc
   try{localStorage.setItem(AKEY,JSON.stringify(AUTH))}catch(e){}
   document.getElementById('lg').style.display='none';boot()}catch(e){lgmsg('حصلت مشكلة في الاتصال، جرّب تاني')}}
 function logout(){const tok=AUTH&&AUTH.t;AUTH=null;try{localStorage.removeItem(AKEY)}catch(e){}try{if(tok)fetch(SU+'/auth/v1/logout',{method:'POST',headers:{'apikey':SK,'Authorization':'Bearer '+tok}}).catch(function(){})}catch(e){}try{const lg=document.getElementById('lg');if(lg)lg.style.display='block';const u=document.getElementById('lgu'),p=document.getElementById('lgp');if(u)u.value='';if(p)p.value='';lgmsg('تم تسجيل الخروج، ادخل تاني');document.body.classList.remove('ro');window.scrollTo(0,0)}catch(e){}try{location.replace(location.pathname+'?_out='+Date.now())}catch(e){try{location.href=location.pathname+'?_out='+Date.now()}catch(_){}}}
-const BUILD='2026-12-11-ded5';
+const BUILD='2026-12-16-notes1';
 async function chkUpd(){if(!AUTH||DIRTY)return;try{if(document.querySelector('dialog[open]'))return;const r=await fetch(location.pathname+'?_u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?_v='+Date.now())}catch(e){}}
 async function boot(){
  if(!AUTH){document.getElementById('lg').style.display='block';return}
@@ -331,7 +333,7 @@ function bdg(v){if(v==null)return '<span class="bd na">—</span>';const c=v>=.9
 function hasD(k,id){const a=S.days[k]&&S.days[k].a[id];return !!a&&(a.m>0||a.c.some(c=>c.some(v=>v!==null)))}
 function agentsFor(keys){return S.ag.filter(g=>g.on||keys.some(k=>hasD(k,g.id)))}
 function grid(){
- let h='<div class="card"><div class="wrap"><table><thead><tr><th>الأيجنت</th><th>المكالمة</th><th>اسم العميل</th><th>رقم التليفون</th>'+CR.map(c=>`<th>${c}</th>`).join('')+'<th>ملاحظات</th><th>الدرجة</th></tr></thead><tbody>';
+ let h='<div class="card"><div class="wrap"><table class="qt"><thead><tr><th>الأيجنت</th><th>المكالمة</th><th>اسم العميل</th><th>رقم التليفون</th>'+CR.map(c=>`<th>${c}</th>`).join('')+'<th>ملاحظات المكالمة</th><th>الدرجة</th></tr></thead><tbody>';
  let tot=0,done=0;
  agentsFor([date]).forEach(g=>{const n=g.id,ai=esc(g.id),a=ag(date,n);
   const sel=`<select class="mode" data-a="${ai}" aria-label="حالة ${esc(g.name)}"><option value="0"${a.m?'':' selected'}>هوت لاين</option><option value="1"${a.m===1?' selected':''}>طلبات</option><option value="2"${a.m===2?' selected':''}>إجازة</option></select>`;
@@ -340,7 +342,7 @@ function grid(){
   a.c.forEach((c,ci)=>{h+='<tr'+(ci==2?' class="last"':'')+'>';
    if(ci==0)h+=`<td rowspan="3" class="an"><b>${esc(g.name)}</b>${sel}<small>تم ${dn} من 3</small></td>`;
    h+=`<td class="cn">${ci+1}</td><td><input class="ci" maxlength="60" data-k="cn" data-a="${ai}" data-c="${ci}" value="${esc(a.cn[ci])}" placeholder="اسم العميل"></td><td><input class="ci" maxlength="60" data-k="cp" dir="ltr" inputmode="tel" data-a="${ai}" data-c="${ci}" value="${esc(a.cp[ci])}" placeholder="01xxxxxxxxx"></td>`+c.map((v,i)=>`<td><button class="cl v${v}" data-a="${ai}" data-c="${ci}" data-i="${i}" aria-label="${CR[i]}">${v===1?'✓':v===0?'✗':''}</button></td>`).join('')+
-   `<td><textarea class="nt" maxlength="200" data-a="${ai}" data-c="${ci}" rows="1" placeholder="ملاحظة">${esc(a.n[ci])}</textarea></td><td>${bdg(cs(c))}</td></tr>`})});
+   `<td><textarea class="nt" maxlength="200" data-a="${ai}" data-c="${ci}" rows="1" placeholder="ملاحظات المكالمة">${esc(a.n[ci])}</textarea></td><td>${bdg(cs(c))}</td></tr>`})});
  h+=`</tbody></table></div><div class="leg">اضغط على الخانة: مرة ✓ (تحقق)، مرتين ✗ (لم يتحقق)، ثلاث مرات تفضّي. المكالمة بتتحسب لما الـ 9 معايير يتقيّموا.</div>
  <div class="bar"><span>اتقيّم ${done} من ${tot} مكالمة</span><div class="fl"><button class="btn" id="sv">حفظ اليوم</button><span class="fl" style="gap:6px"><label for="mvt" style="font-size:13px">نقل بيانات اليوم لتاريخ</label><input type="date" id="mvt" class="mi" style="width:150px"><button class="btn g" id="mvd">نقل</button></span><button class="btn g" data-x="1">تنزيل Excel لكل الأيام</button></div></div></div>`;
  return h}
