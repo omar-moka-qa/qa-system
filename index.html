@@ -384,13 +384,13 @@ async function evr(){
   +'</div></div></div>';
  if(top.length)h+='<div class="pdm">'+top.map((r,i)=>'<div class="pd p'+(i+1)+'"><div class="mdl">'+['🥇','🥈','🥉'][i]+'</div><b>'+esc(r.name)+'</b><div class="pp">'+r.pts+' نقطة</div><small>كوالتي '+(r.qp===null?'—':r.qp+'%')+' · '+r.o+' أوردر · خصم '+r.dd+'</small></div>').join('')+'</div>';
  h+='<div class="card"><div class="wrap"><table><thead><tr><th>الترتيب</th><th>الأيجنت</th><th>الأوردرات</th><th>الإجازات</th><th>البونص</th><th>التنبيهات</th><th>المستيكات</th><th>الجزاءات</th><th>الخصم</th>'
-  +(isAdm?'<th>إجمالي الخصومات</th>':'')+'<th>الكوالتي</th><th>النقاط</th></tr></thead><tbody>';
+  +(isAdm?'<th>إجمالي السلف والتحميلات</th>':'')+'<th>الكوالتي</th><th>النقاط</th></tr></thead><tbody>';
  if(!rows.length)h+='<tr><td colspan="'+(isAdm?12:11)+'" class="ord">مفيش بيانات في الفترة دي لسه</td></tr>';
  let rk=0;
  rows.forEach(r=>{if(r.has)rk++;
   const rc=r.has?(rk===1?'r1':rk===2?'r2':rk===3?'r3':''):'';
   const dt=isAdm?dedSum(r.id,D.per.f,D.per.t):0;
-  const dc=isAdm?('<td><button class="dedb'+(dt>0?'':' z')+'" data-ded="'+esc(r.id)+'" aria-label="خصومات '+esc(r.name)+'">'+(DEDERR?'⚠':(dt>0?egp(dt)+' جنيه':'—'))+'</button></td>'):'';
+  const dc=isAdm?('<td><button class="dedb'+(dt>0?'':' z')+'" data-ded="'+esc(r.id)+'" aria-label="سلف وتحميلات '+esc(r.name)+'">'+(DEDERR?'⚠':(dt>0?egp(dt)+' جنيه':'—'))+'</button></td>'):'';
   const oc=adm?'<input class="evi" type="number" min="0" max="100000" data-a="'+esc(r.id)+'" data-k="o" value="'+(r.o||'')+'" aria-label="أوردرات '+esc(r.name)+'">':(r.has?r.o:'—');
   const lc=adm?'<input class="evi" type="number" min="0" max="10000" data-a="'+esc(r.id)+'" data-k="l" value="'+(r.lv||'')+'" aria-label="إجازات '+esc(r.name)+'">':(r.has?r.lv:'—');
   const bc=adm?'<input class="evi" type="number" min="-10000" max="10000" data-a="'+esc(r.id)+'" data-k="b" value="'+(r.b||'')+'" aria-label="بونص '+esc(r.name)+'">':(r.has?r.b:'—');
@@ -407,7 +407,7 @@ async function evr(){
   +(ro()||S.cl[mo]?'':'<button class="btn g" data-cl="'+mo+'">إنهاء الشهر '+mo+'</button>')
   +'<button class="btn g" id="evpr">طباعة التقرير</button></div></div></div>'
   +'<p class="leg">الكوالتي والتنبيهات والمستيكات والجزاءات بتتجمّع تلقائي من السيستم. الأوردرات والإجازات والبونص بتتكتب هنا في كل نصف شهر، وعرض "الشهر كامل" بيجمع النصفين.</p>'
-  +(isAdm&&DEDERR?'<p class="leg" style="color:#a33">⚠ تعذّر تحميل الخصومات — '+esc(DEDMSG)+'</p>':'')+(isAdm?'<p class="leg">عمود «إجمالي الخصومات» بيجمع السلف والتحميلات والجزاء بالجنيه من زرار «تحميلات وسلف الأيجنت» — دي فلوس بتتخصم من القبض، ومش بتغيّر نقاط الكوالتي.</p>':'');
+  +(isAdm&&DEDERR?'<p class="leg" style="color:#a33">⚠ تعذّر تحميل الخصومات — '+esc(DEDMSG)+'</p>':'')+(isAdm?'<p class="leg">عمود «إجمالي السلف والتحميلات» بيجمع السلف والتحميلات بالجنيه بس — من غير الجزاء — من زرار «تحميلات وسلف الأيجنت». دي فلوس بتتخصم من القبض، ومش بتغيّر نقاط الكوالتي.</p>':'');
  return h}
 async function publishEv(){if(!AUTH||ro())return 0;let base=null;try{base=await latest()}catch(e){}
  const out=base&&base.data?clean(JSON.parse(JSON.stringify(base.data))):clean(JSON.parse(JSON.stringify(S)));
@@ -427,7 +427,7 @@ function ddPer(){const mo=dfm||evMonth(),last=new Date(+mo.slice(0,4),+mo.slice(
  if(dfh==='h1')return{f:mo+'-01',t:mo+'-15',lb:'النصف الأول (1 – 15)'};
  if(dfh==='h2')return{f:mo+'-16',t:mo+'-'+p2(last),lb:'النصف التاني (16 – '+last+')'};
  return{f:mo+'-01',t:mo+'-'+p2(last),lb:'الشهر كامل'}}
-function dedSum(id,f,t){let s=0;for(const x of ded){const d=dday(x.d);if(d<f||d>t)continue;if(id&&x.agent_id!==id)continue;s+=Number(x.amount)||0}return Math.round(s*100)/100}
+function dedSum(id,f,t){let s=0;for(const x of ded){if(x.kind==='penalty')continue;const d=dday(x.d);if(d<f||d>t)continue;if(id&&x.agent_id!==id)continue;s+=Number(x.amount)||0}return Math.round(s*100)/100}
 function dname(x){const g=S.ag.find(y=>y.id===x.agent_id);return g?g.name:(x.agent_name||x.agent_id)}
 function dedList(){const per=ddPer();return ded.filter(x=>{const d=dday(x.d);return d>=per.f&&d<=per.t&&(!dfa||x.agent_id===dfa)}).sort((a,b)=>dday(b.d).localeCompare(dday(a.d))||(Number(b.id)-Number(a.id)))}
 function ddRender(){const el=$('#ddb2');if(!el)return;
@@ -447,10 +447,10 @@ function ddRender(){const el=$('#ddb2');if(!el)return;
   +'<input id="ddr" class="wide" maxlength="80" placeholder="السبب (اختياري)" aria-label="السبب">'
   +'<input id="ddn" class="wide" maxlength="60" placeholder="أو اكتب اسم أيجنت مش في القائمة (سوبر فايز مثلاً)" aria-label="اسم أيجنت خارج القائمة">'
   +'<button class="btn wide" id="ddadd">إضافة الخصم</button></div>';
- h+='<div class="ddsum"><span>إجمالي الخصومات — '+esc(new Date(+per.f.slice(0,4),+per.f.slice(5,7)-1,1).toLocaleString('ar-EG',{month:'long',year:'numeric'}))+' — '+esc(per.lb)+'</span><span>'+egp(tot)+' جنيه</span></div>';
- h+='<div class="ddl">سلفة '+egp(by.advance)+' · تحميلات '+egp(by.charge)+' · جزاء '+egp(by.penalty)+' — المبالغ بالجنيه وبتتخصم من القبض.</div>';
+ h+='<div class="ddsum"><span>إجمالي السلف والتحميلات — '+esc(new Date(+per.f.slice(0,4),+per.f.slice(5,7)-1,1).toLocaleString('ar-EG',{month:'long',year:'numeric'}))+' — '+esc(per.lb)+'</span><span>'+egp(Math.round((tot-(by.penalty||0))*100)/100)+' جنيه</span></div>';
+ h+='<div class="ddl">سلفة '+egp(by.advance)+' · تحميلات '+egp(by.charge)+' — دول اللي بيدخلوا في «إجمالي السلف والتحميلات».'+(by.penalty>0?' جزاء '+egp(by.penalty)+' بيتسجل هنا وبيتخصم من القبض، بس مش داخل في الإجمالي.':'')+'</div>';
  h+='<div class="wrap"><table class="ddt"><thead><tr><th>التاريخ</th><th>الأيجنت</th><th>النوع</th><th>المبلغ</th><th>السبب</th><th></th></tr></thead><tbody>';
- if(!list.length)h+='<tr><td colspan="6" class="ord">'+(DEDERR?'تعذّر تحميل الخصومات — '+esc(DEDMSG):'مفيش خصومات في الفترة دي')+'</td></tr>';
+ if(!list.length)h+='<tr><td colspan="6" class="ord">'+(DEDERR?'تعذّر تحميل الخصومات — '+esc(DEDMSG):'مفيش بنود في الفترة دي')+'</td></tr>';
  list.forEach(x=>{h+='<tr><td>'+esc(dday(x.d))+'</td><td>'+esc(dname(x))+'</td><td>'+esc(DK[x.kind]||x.kind)+'</td><td class="am">'+egp(x.amount)+' جنيه</td><td>'+esc(x.reason||'—')+'</td><td><button class="rm" data-ddel="'+esc(String(x.id))+'">حذف</button></td></tr>'});
  h+='</tbody></table></div>';
  h+='<div class="bar" style="border-top:0;padding:12px 0 0"><span class="leg" style="padding:0">الخصومات بتتخزن في جدول منفصل، وحساب الجيست مش بيشوفها.</span><div class="fl"><button class="btn g" id="ddxl">تصدير Excel</button></div></div>';
